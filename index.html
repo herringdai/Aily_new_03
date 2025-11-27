@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aily 工作助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "PingFang SC", -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f7f7f7;
+            color: #1f1f1f;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* 左侧边栏 */
+        .sidebar {
+            width: 300px;
+            background-color: #F5F5F5;
+            border-right: 0px solid #ebebeb;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            padding: 12px 8px;
+            padding-left: 16px;
+            transition: width 0.3s ease;
+        }
+
+        .sidebar.collapsed {
+            width: 60px;
+        }
+
+        .sidebar.collapsed .sidebar-header span,
+        .sidebar.collapsed .sidebar-header .aily-avatar,
+        .sidebar.collapsed .sidebar-menu,
+        .sidebar.collapsed .sidebar-section-title,
+        .sidebar.collapsed .sidebar-new-btn {
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0s 0.2s;
+        }
+
+        .sidebar-collapsed-icons {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 21px;
+            margin-top: 0;
+            opacity: 0;
+            height: 0;
+            overflow: hidden;
+            transition: opacity 0.2s ease, height 0.3s ease, margin-top 0.3s ease;
+        }
+
+        .sidebar.collapsed .sidebar-collapsed-icons {
+            opacity: 1;
+            height: 100px;
+            margin-top: 0px;
+        }
+
+        .collapsed-icon {
+            width: 34px;
+            height: 34px;
+            background-color: rgba(232, 232, 232, 0);
+            transition: background-color 0.3s ease;
+            border-radius: 60px;
+        }
+
+        .collapsed-icon:hover {
+            background-color: #e8e8e8;
+            cursor: pointer;
+        }
+
+        .sidebar-header span,
+        .sidebar-new-btn,
+        .sidebar-section-title,
+        .sidebar-menu li {
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+            padding: 8px 12px;
+            padding-left: 0px;
+            padding-top: 12px;
+        }
+
+        .sidebar-header .side-button {
+            width: 34px;
+            height: 34px;
+            background-color: rgba(232, 232, 232, 0);
+            transition: background-color 0.3s ease;
+            border-radius: 60px;
+        }
+
+        .sidebar-header .side-button:hover {
+            background-color: #e8e8e8;
+            cursor: pointer;
+        }
+
+        .sidebar-header .aily-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+        }
+
+        .sidebar-header span {
+            font-weight: 600;
+            font-size: 15px;
+            flex: 1;
+            color: #1f1f1f;
+            margin-left: -4px;
+        }
+
+        .sidebar-new-btn {
+            width: 100%;
+            padding: 8px 12px;
+            border: none;
+            background: #FFFFFF;
+            box-shadow: 0px 0px 2px rgba(0, 0, 0, 0.12);
+            border-radius: 999px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #1A1A1A;
+            margin-bottom: 8px;
+            transition: all 0.2s;
+            font-family: "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .sidebar-new-btn:hover {
+            background-color: #FFFFFF;
+            box-shadow: 0px 1px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .sidebar-section {
+            margin-bottom: 8px;
+        }
+
+        .sidebar-section-title {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 14px;
+            color: #8f8f8f;
+            padding: 6px 0px;
+            padding-top: 12px;
+            padding-bottom: 0px;
+            cursor: pointer;
+            user-select: none;
+            font-weight: 400;
+        }
+
+        .sidebar-section-title::before {
+            content: '';
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            background-size: 14px;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+        }
+
+        .sidebar-menu li {
+            padding-top: 7px;
+            padding-right: 0px;
+            padding-bottom: 7px;
+            padding-left: 10px;
+            font-size: 14px;
+            color: #1A1A1A;
+            cursor: pointer;
+            border-radius: 12px;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-bottom: 2px;
+            font-weight: 400;
+            position: relative;
+            left: -8px;
+            margin-left: 8px;
+
+        }
+
+        .sidebar-menu li:hover {
+            background-color: #e8e8e8;
+            color: #1f1f1f;
+        }
+
+        .sidebar-menu li::before {
+            content: '';
+            display: inline-block;
+            width: 0px;
+            height: 14px;
+            background-size: 14px;
+            flex-shrink: 0;
+        }
+
+        /* 主内容区域 */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: #F5F5F5;
+        }
+
+        /* 顶部工具栏 */
+        /* 顶部工具栏 */
+        .top-bar {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding: 15px 32px;
+            background-color: rgba(255, 255, 255, 0.76);
+            backdrop-filter: blur(13px);
+            margin-left: 8px;
+            margin-right: 8px;
+            margin-top: 0px;
+            gap: 12px;
+            border-top-left-radius: 16px;
+            border-top-right-radius: 16px;
+        }
+
+        .top-bar-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background-color: transparent;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: background-color 0.2s;
+        }
+
+        .top-bar-icon:hover {
+            background-color: #f5f5f5;
+        }
+
+        .top-bar-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background-image: url('avatar.png');
+            background-size: cover;
+            background-position: center;
+            cursor: pointer;
+        }
+
+        /* 主区域内容 */
+        .content-wrapper {
+            flex: 1;
+            overflow-y: auto;
+            padding: 60px 0px 0px;
+            padding-top: 0px;
+            display: flex;
+            flex-direction: column;
+            width: calc(100% - 16px);
+            margin: 8px 8px 8px 8px;
+            background-color: #FEFEFE;
+            border-radius: 16px;
+
+        }
+
+        .greeting {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .greeting-title {
+            font-size: 28px;
+            font-weight: 450;
+            color: #363636;
+            margin-bottom: 24px;
+
+            margin-top: 130px;
+        }
+
+        .input-section {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 28px;
+        }
+
+        .input-container {
+            width: 680px;
+            min-height: 142px;
+            background: #FFFFFF;
+            border: 0.8px solid #E8E8E8;
+            border-radius: 20px;
+            padding: 20px 20px;
+            transition: all 0.2s;
+            filter: drop-shadow(0px 0px 2px rgba(28, 28, 32, 0.1)) drop-shadow(0px 12px 20px rgba(28, 28, 32, 0.05));
+            backdrop-filter: blur(20px);
+        }
+
+        .input-container:hover {
+            border-color: #d8d8d8;
+        }
+
+        .input-container:focus-within {
+            border-color: #c0c0c0;
+        }
+
+        .input-box {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 8px;
+        }
+
+        .input-field {
+            flex: 1;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            border: none;
+            background: transparent;
+            font-size: 16px;
+            color: #1f1f1f;
+            outline: none;
+            font-family: "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+            resize: none;
+            overflow-y: hidden;
+            line-height: 24px;
+        }
+
+        .input-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+        }
+
+        .input-field::placeholder {
+            color: #858585;
+        }
+
+        .input-tools {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding-top: 4px;
+        }
+
+        .tool-group {
+            display: flex;
+            align-items: center;
+            background-color: #F6F6F6;
+            border-radius: 90px;
+            padding: 2px;
+            padding-left: 2px;
+            transition: background-color 0.2s ease-in-out;
+            cursor: pointer;
+        }
+
+        .tool-group:hover {
+            background-color: #F0F0F0;
+            transition: opacity 0.2s ease-in-out;
+        }
+
+        .tool-dropdown {
+            visibility: hidden;
+            position: absolute;
+            top: 86.5%;
+            left: 58px;
+            background-color: #fff;
+            border: 1px solid #E8E8E8;
+            border-radius: 12px;
+            box-shadow: 0px 6px 24px rgba(0, 0, 0, 0.06);
+            padding: 8px;
+            z-index: 9999;
+            width: 320px;
+            opacity: 0;
+            transition: opacity 0.2s ease-in-out, visibility 0.04s;
+        }
+
+        .tool-group:hover .tool-dropdown {
+            visibility: visible;
+            opacity: 1;
+            transition: opacity 0.2s ease-in-out;
+        }
+
+        .tool-dropdown-item {
+            padding: 9px 12px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #333;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: background-color 0.2s ease;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 34px;
+            height: 20px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 2px;
+            bottom: 2px;
+            background-color: white;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+        input:checked+.slider {
+            background-color: #1456F0;
+        }
+
+        input:focus+.slider {
+            box-shadow: 0 0 1px #1456F0;
+        }
+
+        input:checked+.slider:before {
+            -webkit-transform: translateX(14px);
+            -ms-transform: translateX(14px);
+            transform: translateX(14px);
+        }
+
+        /* Rounded sliders */
+        .slider.round {
+            border-radius: 34px;
+        }
+
+        .slider.round:before {
+            border-radius: 50%;
+        }
+
+        .tool-dropdown-item:hover {
+            background-color: #f5f5f5;
+        }
+
+        .tool-dropdown-item-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .tool-btn {
+            width: 32px;
+            height: 32px;
+            border: none;
+            background-color: transparent;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            color: #8f8f8f;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .tool-btn.hidden {
+            opacity: 0;
+            transform: scale(0.8);
+            width: 0;
+            padding: 0;
+            margin: 0;
+        }
+
+        .tool-btn:hover {
+            background-color: transparent;
+            color: #1f1f1f;
+        }
+
+        .tool-btn img {
+            width: 32px;
+            height: 32px;
+            border-radius: 60px;
+            transition: background-color 0.2s ease-in-out;
+        }
+
+        .tool-btn:hover img.add-icon {
+            background-color: #F6F6F6;
+        }
+
+        .tool-btn:hover img.next-icon {
+            background-color: transparent;
+        }
+
+        .tool-btn:hover img.small-icon {
+            background-color: transparent;
+        }
+
+        .tool-btn img.small-icon {
+            width: 28px;
+            height: 14px;
+        }
+
+        .tool-btn img.next-icon {
+            width: 16px;
+            height: 16px;
+        }
+
+        .icon-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            background-color: #fff;
+            border-radius: 50%;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+            transform-origin: center;
+        }
+
+        .icon-container.with-border {
+            box-shadow: 0 0 0 2px #F6F6F6;
+            transition: box-shadow 0.2s ease-in-out, width 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), margin 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .tool-group:hover .icon-container.with-border {
+            box-shadow: 0 0 0 2px #F0F0F0;
+        }
+
+        .icon-container.hidden {
+            width: 0;
+            opacity: 0;
+            margin: 0 !important;
+            /* Force override inline styles if any */
+            transform: scale(0.8);
+            pointer-events: none;
+        }
+
+        .placeholder-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 0;
+            opacity: 0;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            padding: 0;
+        }
+
+        .placeholder-wrapper.visible {
+            width: 64px;
+            opacity: 1;
+            padding: 2px 8px;
+        }
+
+        .tool-placeholder {
+            font-size: 13px;
+            color: #5d5d5d;
+            white-space: nowrap;
+        }
+
+        .placeholder-icon {
+            width: 18px;
+            height: 18px;
+            margin-left: 2px;
+            opacity: 0.8;
+        }
+
+        .input-actions {
+            display: flex;
+            gap: 12px;
+            padding-top: 4px;
+        }
+
+        .mic-btn,
+        .send-btn {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 60px;
+            background-color: #ffffff;
+            cursor: pointer;
+            font-size: 15px;
+            color: #8f8f8f;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .send-btn {
+            color: #fff;
+            position: relative;
+        }
+
+        .send-btn img.hover-icon {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            opacity: 0;
+            transition: opacity 0.2s ease-in-out;
+        }
+
+        .send-btn:hover {
+            background-color: #f5f5f5;
+        }
+
+        .send-btn img {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 36px;
+            height: 36px;
+        }
+
+        .mic-btn:hover {
+            background-color: #f5f5f5;
+        }
+
+        .mic-btn img {
+            border-radius: 60px;
+            transition: background-color 0.2s ease-in-out;
+        }
+
+        .mic-btn:hover img {
+            background-color: #F6F6F6;
+        }
+
+        /* 标签栏 */
+        .tags-section {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            margin-bottom: 94px;
+            padding-bottom: 14px;
+
+            flex-wrap: wrap;
+        }
+
+        .tag-item {
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            align-items: center;
+            padding: 8px 16px;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 12px;
+            border: 0.5px solid #E8E8E8;
+            flex: none;
+            order: 1;
+            flex-grow: 0;
+            font-size: 14px;
+            color: #5f5f5f;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .tag-item:hover {
+            color: #1f1f1f;
+            background-color: #F6F6F6;
+            border-color: #e5e5e5;
+        }
+
+        .tag-item.active {
+            color: #1f1f1f;
+            background-color: #ffffff;
+            border-color: #d8d8d8;
+        }
+
+        /* 分类导航 */
+        .category-nav {
+            position: sticky;
+            top: 0px;
+            z-index: 11;
+            background-color: rgba(255, 255, 255, 0);
+            padding-top: 10px;
+            padding-bottom: 10px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+        }
+
+        .category-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            color: #5D5D5D;
+            cursor: pointer;
+            transition: all 0.2s;
+            padding: 6px 0;
+            border-bottom: 2px solid transparent;
+            font-weight: 400;
+            border-radius: 6px;
+            position: relative;
+            top: 4px;
+        }
+
+        .my-template-item:hover {
+            background-color: #F6F6F6;
+        }
+
+        .category-item:not(.active):not(.my-template-item):hover {
+            color: #1f1f1f;
+        }
+
+        .category-item.active {
+            color: #1f1f1f;
+            font-weight: 500;
+            cursor: default;
+        }
+
+        .category-item span {
+            position: relative;
+        }
+
+        .category-item span::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -15px;
+            /* Adjust this value to control the distance of the line from the text */
+            height: 2px;
+            background-color: #1f1f1f;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .category-item.active span::after {
+            opacity: 1;
+        }
+
+        .my-template-item {
+            padding-left: 6px;
+            padding-right: 6px;
+        }
+
+        .separator {
+            margin: 0 12px;
+        }
+
+        .category-items-container {
+            display: flex;
+            gap: 30px;
+        }
+
+        /* 卡片网格 */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 292px);
+            gap: 20px;
+            margin-bottom: 32px;
+            justify-content: center;
+        }
+
+        .card {
+            position: relative;
+            width: 292px;
+            height: 258px;
+            background-color: rgba(245, 245, 245, 0.95);
+            border: 0px solid #ebebeb;
+            border-radius: 16px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            padding: 22px 22px 0 22px;
+            font-size: 16px;
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+        }
+
+        .card::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(59deg,
+                    rgba(255, 255, 255, 0) 40%,
+                    rgba(255, 255, 255, 0.15) 50%,
+                    rgba(255, 255, 255, 0) 60%);
+            transform: translateX(-100%) rotate(59deg);
+            z-index: 2;
+            /* Ensure the shine is on top */
+        }
+
+        .card:hover::after {
+            transform: translateX(100%) rotate(59deg);
+            transition: transform 1.4s ease-out;
+        }
+
+        .card-image-wrapper {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 248px;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        .cards-grid .card:nth-child(5) .card-image-wrapper::after {
+            background: linear-gradient(59deg,
+                    rgba(255, 255, 255, 0) 40%,
+                    rgba(255, 255, 255, 0.055) 50%,
+                    rgba(255, 255, 255, 0) 60%);
+        }
+
+        .card:hover .card-image-wrapper::after {
+            transform: translateX(100%) rotate(59deg);
+            transition: transform 1.4s ease-out;
+        }
+
+        .card-image {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+        }
+
+        .card-icon {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            background-color: #e8e8e8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+
+
+
+        .card.fade-out {
+            animation: fadeOut 0.1s forwards;
+        }
+
+        .card.fade-in {
+            animation: fadeIn 0.3s forwards;
+        }
+
+        @keyframes fadeOut {
+            from {
+                opacity: 1;
+            }
+
+            to {
+                opacity: 0;
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 1200px) {
+            .cards-grid {
+                grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                max-height: 60px;
+                flex-direction: row;
+                align-items: center;
+                border-right: none;
+                border-bottom: 1px solid #ebebeb;
+                overflow-x: auto;
+                padding: 8px 12px;
+            }
+
+            .sidebar-menu {
+                display: none;
+            }
+
+            .content-wrapper {
+                padding: 24px 16px;
+            }
+
+            .greeting-title {
+                font-size: 22px;
+            }
+
+            .cards-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const sideButton = document.querySelector('.side-button');
+            const sidebar = document.querySelector('.sidebar');
+
+            sideButton.addEventListener('click', function () {
+                sidebar.classList.toggle('collapsed');
+            });
+
+            const inputField = document.querySelector('.input-field');
+            const sendBtn = document.querySelector('.send-btn');
+            const hoverIcon = document.querySelector('.hover-icon');
+            const inputToolbar = document.querySelector('.input-toolbar');
+            const categoryItems = document.querySelectorAll('.category-item');
+            const cardsGrid = document.querySelector('.cards-grid');
+            const cards = Array.from(cardsGrid.querySelectorAll('.card'));
+
+            const lineHeight = 24; // Corresponds to the CSS line-height for .input-field
+            const initialHeight = Math.max(40, lineHeight * 2); // Starts with a height for 2 lines
+            const maxHeight = lineHeight * 5; // Max height for 5 lines
+            inputField.style.height = initialHeight + 'px';
+
+
+            inputField.addEventListener('input', function () {
+                if (inputField.value.trim() !== '') {
+                    hoverIcon.style.opacity = '1';
+                } else {
+                    hoverIcon.style.opacity = '0';
+                }
+
+                // Auto-resize logic
+                this.style.height = initialHeight + 'px'; // Reset to initial height to calculate scrollHeight correctly
+                const scrollHeight = this.scrollHeight;
+
+                if (scrollHeight > maxHeight) {
+                    this.style.height = maxHeight + 'px';
+                    this.style.overflowY = 'auto';
+                } else if (scrollHeight > initialHeight) {
+                    this.style.height = scrollHeight + 'px';
+                    this.style.overflowY = 'hidden';
+                } else {
+                    this.style.height = initialHeight + 'px';
+                    this.style.overflowY = 'hidden';
+                }
+            });
+
+            inputToolbar.addEventListener('mousedown', function (event) {
+                event.preventDefault();
+            });
+
+            categoryItems.forEach(item => {
+                item.addEventListener('click', function () {
+                    if (this.classList.contains('active') || this.innerText === '我的模板') return;
+
+                    categoryItems.forEach(i => i.classList.remove('active'));
+                    this.classList.add('active');
+
+                    // Disappearance Phase
+                    cards.forEach(card => {
+                        card.classList.add('fade-out');
+                    });
+
+                    // After fade-out, shuffle and fade-in
+                    setTimeout(() => {
+                        // Shuffle cards
+                        for (let i = cards.length - 1; i > 0; i--) {
+                            const j = Math.floor(Math.random() * (i + 1));
+                            [cards[i], cards[j]] = [cards[j], cards[i]];
+                        }
+
+                        // Re-append shuffled cards
+                        cards.forEach(card => {
+                            cardsGrid.appendChild(card);
+                            card.classList.remove('fade-out');
+                            card.classList.remove('fade-in'); // Remove to re-apply
+                        });
+
+                        // Appearance Phase (simultaneous)
+                        cards.forEach(card => {
+                            card.classList.add('fade-in');
+                        });
+                    }, 100); // Corresponds to fade-out duration
+                });
+            });
+
+            const dropdownItems = document.querySelectorAll('.tool-dropdown-item');
+            const toolItems = document.querySelectorAll('.tool-group .tool-btn');
+            const switches = document.querySelectorAll('.tool-dropdown-item .switch input');
+
+            // 初始状态设置
+            switches.forEach((s, i) => {
+                if (i < 2) {
+                    s.checked = true;
+                } else {
+                    s.checked = false;
+                }
+                // 根据初始状态更新可见性
+                if (toolItems[i]) {
+                    // Generalize selector to include both .icon-container and .icon-container.with-border
+                    const iconContainer = toolItems[i].closest('.icon-container');
+                    if (s.checked) {
+                        if (iconContainer) {
+                            iconContainer.classList.remove('hidden');
+                        } else {
+                            toolItems[i].classList.remove('hidden');
+                        }
+                    } else {
+                        if (iconContainer) {
+                            iconContainer.classList.add('hidden');
+                        } else {
+                            toolItems[i].classList.add('hidden');
+                        }
+                    }
+                }
+            });
+
+            // 开关控制逻辑
+            switches.forEach((switchElement, index) => {
+                switchElement.addEventListener('change', function () {
+                    // Handle existing items (index 0 and 1)
+                    if (toolItems[index]) {
+                        const iconContainer = toolItems[index].closest('.icon-container');
+                        if (this.checked) {
+                            if (iconContainer) {
+                                iconContainer.classList.remove('hidden');
+                            } else {
+                                toolItems[index].classList.remove('hidden');
+                            }
+                        } else {
+                            if (iconContainer) {
+                                iconContainer.classList.add('hidden');
+                            } else {
+                                toolItems[index].classList.add('hidden');
+                            }
+                        }
+                    }
+
+                    // Dynamic items logic (Index >= 2)
+                    if (index >= 2) {
+                        const toolGroup = document.querySelector('.tool-group');
+                        const toolDropdown = document.querySelector('.tool-dropdown');
+                        const containerId = `dynamic-icon-container-${index}`;
+
+                        if (this.checked) {
+                            // 创建容器
+                            const newContainer = document.createElement('div');
+                            newContainer.className = 'icon-container with-border hidden'; // Start hidden
+                            newContainer.style.marginLeft = '-4px';
+                            newContainer.id = containerId;
+                            newContainer.dataset.index = index; // Set index for ordering
+
+                            // 创建按钮
+                            const newToolBtn = document.createElement('button');
+                            newToolBtn.className = 'tool-btn';
+                            newToolBtn.innerHTML = `<img src="${dropdownItems[index].querySelector('img').src}" alt="new item" class="small-icon">`;
+
+                            // 组装
+                            newContainer.appendChild(newToolBtn);
+
+                            // Find insertion point
+                            const existingItems = Array.from(toolGroup.children).filter(child => child.hasAttribute('data-index'));
+                            const nextItem = existingItems.find(item => parseInt(item.dataset.index) > index);
+
+                            if (nextItem) {
+                                toolGroup.insertBefore(newContainer, nextItem);
+                            } else {
+                                toolGroup.insertBefore(newContainer, toolDropdown);
+                            }
+
+                            // Force reflow to enable transition
+                            void newContainer.offsetWidth;
+
+                            // Remove hidden class to trigger entry animation
+                            newContainer.classList.remove('hidden');
+
+                        } else {
+                            // 移除容器
+                            const newContainer = document.getElementById(containerId);
+                            if (newContainer) {
+                                newContainer.classList.add('hidden');
+                                // Wait for transition to finish before removing
+                                setTimeout(() => {
+                                    newContainer.remove();
+                                }, 300);
+                            }
+                        }
+                    }
+
+                    updatePlaceholder();
+                });
+            });
+
+            function updatePlaceholder() {
+                const placeholderWrapper = document.querySelector('.placeholder-wrapper');
+                const allUnchecked = Array.from(switches).every(s => !s.checked);
+
+                if (allUnchecked) {
+                    placeholderWrapper.classList.add('visible');
+                } else {
+                    placeholderWrapper.classList.remove('visible');
+                }
+            }
+
+            // Initial check
+            updatePlaceholder();
+        });
+    </script>
+</head>
+
+<body>
+    <div class="container">
+        <!-- 左侧边栏 -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <img class="side-button" src="sidebutton.svg" alt="Side Button">
+                <img class="aily-avatar" src="aily avatar.png" alt="Aily Avatar">
+                <span>Aily工作助手</span>
+            </div>
+            <div class="sidebar-collapsed-icons">
+                <img src="222add.svg" class="collapsed-icon">
+                <img src="222recent.svg" class="collapsed-icon">
+            </div>
+            <button class="sidebar-new-btn"><img src="mino-icon-add-outlined.svg" alt="add"
+                    style="width: 16px; height: 16px; margin-right: 4px;">新建对话</button>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">最近</div>
+            </div>
+
+            <ul class="sidebar-menu">
+                <li><img src="icon-outcome.png" alt="icon" style="width: 28px; height: 28px;">产品经理岗位说明书</li>
+                <li><img src="icon-outcome.png" alt="icon" style="width: 28px; height: 28px;">市场报告要点汇总</li>
+                <li><img src="icon-outcome2.png" alt="icon" style="width: 28px; height: 28px;">最新人事变动更新</li>
+                <li><img src="icon-outcome.png" alt="icon" style="width: 28px; height: 28px;">设计改版项目总结</li>
+                <li><img src="icon-outcome.png" alt="icon" style="width: 28px; height: 28px;">项目最新进展分析</li>
+                <li><img src="icon-outcome2.png" alt="icon" style="width: 28px; height: 28px;">最新人事变动更新</li>
+                <li><img src="icon-outcome.png" alt="icon" style="width: 28px; height: 28px;">产品季度表现回顾</li>
+
+
+            </ul>
+        </div>
+
+        <!-- 主内容区域 -->
+        <div class="main-content">
+            <!-- 主区域内容 -->
+            <div class="content-wrapper">
+                <!-- 顶部工具栏 -->
+                <div class="top-bar">
+                    <div class="top-bar-icon">
+                        <img src="button.svg" alt="Notifications" style="width: 32px; height: 32px;">
+                    </div>
+                    <div class="top-bar-avatar"></div>
+                </div>
+                <!-- 问候语 -->
+                <div class="greeting">
+                    <h1 class="greeting-title">Hi Zoey，有什么可以帮你的么？</h1>
+                </div>
+
+                <!-- 输入框 -->
+                <div class="input-section">
+                    <div class="input-container">
+                        <div class="input-box">
+                            <textarea class="input-field" placeholder="提问、创作或分析任意内容"></textarea>
+                            <div class="input-toolbar">
+                                <div class="input-tools">
+                                    <button class="tool-btn"><img src="add.svg" alt="add" class="add-icon"></button>
+                                    <div class="tool-group">
+                                        <div class="placeholder-wrapper">
+                                            <span class="tool-placeholder">工具</span>
+                                            <img src="mino-icon-next-outlined.svg" class="placeholder-icon" alt="next">
+                                        </div>
+                                        <div class="icon-container" data-index="0">
+                                            <button class="tool-btn"><img src="mino-icon-LarkDocs-outlined.svg"
+                                                    alt="LarkDocs" class="small-icon"></button>
+                                        </div>
+                                        <div class="icon-container with-border" style="margin-left: -4px;"
+                                            data-index="1">
+                                            <button class="tool-btn"><img
+                                                    src="mino-icon-Public-GetPublicSources-outlined.svg"
+                                                    alt="PublicSources" class="small-icon"></button>
+                                        </div>
+                                        <div class="tool-dropdown">
+                                            <div class="tool-dropdown-item">
+                                                <div class="tool-dropdown-item-left">
+                                                    <img src="mino-icon-LarkDocs-outlined.svg"
+                                                        style="width: 18px; height: 18px;">
+                                                    <span>飞书云文档</span>
+                                                </div>
+                                                <label class="switch">
+                                                    <input type="checkbox">
+                                                    <span class="slider round"></span>
+                                                </label>
+                                            </div>
+                                            <div class="tool-dropdown-item">
+                                                <div class="tool-dropdown-item-left">
+                                                    <img src="mino-icon-Public-GetPublicSources-outlined.svg"
+                                                        style="width: 18px; height: 18px;">
+                                                    <span>互联网</span>
+                                                </div>
+                                                <label class="switch">
+                                                    <input type="checkbox">
+                                                    <span class="slider round"></span>
+                                                </label>
+                                            </div>
+                                            <div class="tool-dropdown-item">
+                                                <div class="tool-dropdown-item-left">
+                                                    <img src="base_select.svg" style="width: 18px; height: 18px;">
+                                                    <span>飞书多维表格</span>
+                                                </div>
+                                                <label class="switch">
+                                                    <input type="checkbox">
+                                                    <span class="slider round"></span>
+                                                </label>
+                                            </div>
+                                            <div class="tool-dropdown-item">
+                                                <div class="tool-dropdown-item-left">
+                                                    <img src="miaoji.svg" style="width: 18px; height: 18px;">
+                                                    <span>飞书妙记</span>
+                                                </div>
+                                                <label class="switch">
+                                                    <input type="checkbox">
+                                                    <span class="slider round"></span>
+                                                </label>
+                                            </div>
+                                            <div class="tool-dropdown-item">
+                                                <div class="tool-dropdown-item-left">
+                                                    <img src="日称.svg" style="width: 18px; height: 18px;">
+                                                    <span>飞书日程</span>
+                                                </div>
+                                                <label class="switch">
+                                                    <input type="checkbox">
+                                                    <span class="slider round"></span>
+                                                </label>
+                                            </div>
+
+
+
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="input-actions">
+                                    <button class="mic-btn"><img src="voice.svg" alt="voice"></button>
+                                    <button class="send-btn">
+                                        <img src="icon_toast_send.svg" alt="send">
+                                        <img src="icon_toast_send_hover.svg" alt="send hover" class="hover-icon">
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 标签栏 -->
+                <div class="tags-section">
+                    <div class="tag-item"><img src="yunwendang.svg" alt="yunwendang"
+                            style="width: 20px; height: 20px;" /> 云文档</div>
+                    <div class="tag-item"><img src="wangye.svg" alt="wangye" style="width: 20px; height: 20px;" /> 网页
+                    </div>
+                    <div class="tag-item"><img src="报告.svg" alt="baogao" style="width: 20px; height: 20px;" /> 报告</div>
+                    <div class="tag-item"><img src="base.svg" alt="base" style="width: 20px; height: 20px;" /> 多维表格
+                    </div>
+                    <div class="tag-item">更多</div>
+                </div>
+
+                <!-- 分类导航 -->
+                <div class="category-nav">
+                    <div class="category-items-container">
+                        <div class="category-item active"><span>全部</span></div>
+                        <div class="category-item"><span>数据分析</span></div>
+                        <div class="category-item"><span>市场研究</span></div>
+                        <div class="category-item"><span>学习</span></div>
+                        <div class="category-item"><span>生活</span></div>
+                    </div>
+                    <div class="separator"
+                        style="width: 0.5px; height: 16px; background-color: #D9D9D9; position: relative; top: 12px;">
+                    </div>
+                    <div class="category-item my-template-item" style="display: flex; align-items: center; gap: 4px;">
+                        <img src="mino-icon-AILayout-outlined.svg" alt="my-template"
+                            style="width: 16px; height: 16px;" /><span>我的模板</span>
+                    </div>
+                </div>
+
+                <!-- 卡片网格 -->
+                <div class="cards-grid">
+                    <div class="card">
+                        <img src="mino-icon-LineChart-outlined.svg" alt="icon" style="width: 20px; height: 20px;">
+                        <span>销售机会分析</span>
+                        <div class="card-image-wrapper">
+                            <img src="pic2.png" class="card-image" alt="pic1">
+                        </div>
+                    </div>
+                    <div class="card">
+                        <img src="mino-icon-TaskChat-outlined.svg" alt="icon" style="width: 20px; height: 20px;">
+                        <span>照片风格洞察</span>
+                        <div class="card-image-wrapper">
+                            <img src="pic1.png" class="card-image" alt="pic1">
+                        </div>
+                    </div>
+                    <div class="card">
+                        <img src="mino-icon-Page-outlined.svg" alt="icon" style="width: 20px; height: 20px;">
+                        <span>LLM的工作原理</span>
+                        <div class="card-image-wrapper">
+                            <img src="pic6.png" class="card-image" alt="pic1">
+                        </div>
+                    </div>
+                    <div class="card">
+                        <img src="mino-icon-Slides-outlined.svg" alt="icon" style="width: 20px; height: 20px;">
+                        <span>销售机会分析</span>
+                        <div class="card-image-wrapper">
+                            <img src="pic05.png" class="card-image" alt="pic1">
+                        </div>
+                    </div>
+                    <div class="card">
+                        <img src="mino-icon-Page-outlined.svg" alt="icon" style="width: 20px; height: 20px;">
+                        <span>照片风格洞察</span>
+                        <div class="card-image-wrapper">
+                            <img src="pic04.png" class="card-image" alt="pic1">
+                        </div>
+                    </div>
+                    <div class="card">
+                        <img src="mino-icon-LineChart-outlined.svg" alt="icon" style="width: 20px; height: 20px;">
+                        <span>销售机会分析</span>
+                        <div class="card-image-wrapper">
+                            <img src="pic03.png" class="card-image" alt="pic1">
+                        </div>
+                    </div>
+                    <div class="card">
+                        <img src="mino-icon-LineChart-outlined.svg" alt="icon" style="width: 20px; height: 20px;">
+                        <span>销售机会分析</span>
+                        <div class="card-image-wrapper">
+                            <img src="pic6.png" class="card-image" alt="pic1">
+                        </div>
+                    </div>
+                    <div class="card">
+                        <img src="mino-icon-LineChart-outlined.svg" alt="icon" style="width: 20px; height: 20px;">
+                        <span>销售机会分析</span>
+                        <div class="card-image-wrapper">
+                            <img src="pic9.png" class="card-image" alt="pic1">
+                        </div>
+                    </div>
+                    <div class="card">
+                        <img src="mino-icon-LineChart-outlined.svg" alt="icon" style="width: 20px; height: 20px;">
+                        <span>销售机会分析</span>
+                        <div class="card-image-wrapper">
+                            <img src="pic8.png" class="card-image" alt="pic1">
+                        </div>
+                    </div>
+                    <div class="card">
+                        <img src="mino-icon-LineChart-outlined.svg" alt="icon" style="width: 20px; height: 20px;">
+                        <span>销售机会分析</span>
+                        <div class="card-image-wrapper">
+                            <img src="pic7.png" class="card-image" alt="pic1">
+                        </div>
+                    </div>
+                    <div class="card">
+                        <img src="mino-icon-LineChart-outlined.svg" alt="icon" style="width: 20px; height: 20px;">
+                        <span>销售机会分析</span>
+                        <div class="card-image-wrapper">
+                            <img src="pic04.png" class="card-image" alt="pic1">
+                        </div>
+                    </div>
+                    <div class="card">
+                        <img src="mino-icon-LineChart-outlined.svg" alt="icon" style="width: 20px; height: 20px;">
+                        <span>销售机会分析</span>
+                        <div class="card-image-wrapper">
+                            <img src="pic03.png" class="card-image" alt="pic1">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</body>
+
+</html>
